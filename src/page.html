@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Final Fight player</title>
+<meta name="claude:search" content="A touch-screen player for the 1989 arcade street brawler Final Fight, for Safari on iPhone and iPad. A person picks their own arcade ROM file, chooses Classic, HD or Enhanced graphics, and plays full screen with a floating thumb stick, Attack, Jump and Special buttons, a controller or a keyboard. The game saves itself. City alley poster at dusk with oil drums and a roast chicken. Also known as: CPS-1 beat 'em up, arcade launcher. No game is included.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1d6673">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Final Fight"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;700&family=Knewave&display=swap">
+<style>
+:root{--brick:#6d2419;--deep:#4a140c;--teal:#1d6673;--sun:#ffc43d;--ink:#2a0d08}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--brick);overscroll-behavior:none}
+body{color-scheme:dark;color:#fff;font:500 17px/1.45 Barlow,system-ui,sans-serif}
+[hidden]{display:none!important}
+button{font:inherit;font-weight:700;color:#fff;border:0;border-radius:8px;min-height:48px;padding:11px 18px;cursor:pointer;touch-action:manipulation;background:var(--deep)}
+button:focus-visible,summary:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button:disabled{opacity:.55;cursor:default}
+.main{background:var(--sun);color:var(--ink)}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+a{color:#ffdf94}
+
+#setup{min-height:100%;display:grid;grid-template-rows:minmax(230px,42vh) auto}
+#poster{position:relative;overflow:hidden;background:var(--teal)}
+#poster svg{position:absolute;inset:0;width:100%;height:100%}
+#poster h1{position:absolute;left:max(18px,env(safe-area-inset-left));top:max(30px,calc(env(safe-area-inset-top) + 14px));margin:0;transform:rotate(-4deg);transform-origin:0 50%;font:400 clamp(46px,13vw,78px)/.95 Knewave,Barlow,sans-serif;color:#fff;text-shadow:0 3px 0 #c93a1c,0 6px 0 var(--ink)}
+#files{padding:20px max(20px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));max-width:640px;width:100%}
+#files p{margin:0 0 12px}
+#play{font-size:20px;min-height:58px;flex:2}#fresh{flex:1;font-size:17px;white-space:nowrap}
+.go{display:flex;gap:8px}
+#problem{background:#ffe1d6;color:#6b1208;border-radius:6px;padding:12px 14px;overflow-wrap:anywhere}
+#gameState{text-align:center;min-height:1.5em;margin-top:8px!important}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 8px}
+.pick button{padding:8px 4px}
+.pick [aria-pressed=true]{background:#fff;color:var(--ink)}
+.quiet{font-size:15px;color:#f6d3c6}
+.lookNote{min-height:2.9em}
+details{border-top:1px solid #a1503f;font-size:15px}summary{padding:12px 0;cursor:pointer;font-weight:700}
+
+#least{position:absolute;top:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none}
+#game{position:fixed;inset:0 auto auto 0;width:100%;height:100%;background:#000;color:#fff;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#screen{position:absolute;display:block}
+.zone{position:absolute;top:0;bottom:0;width:50%;touch-action:none}#left{left:0}#right{right:0}
+#stick{position:absolute;width:128px;height:128px;margin:-64px 0 0 -64px;left:44%;top:50%;border-radius:50%;border:3px solid #ffffff8c;background:#ffffff14;opacity:.55;pointer-events:none}
+#stick.on{opacity:.9}#knob{position:absolute;inset:30px;border-radius:50%;background:#ffffffb3}
+#hint2{position:absolute;left:44%;width:160px;margin-left:-80px;top:calc(50% + 72px);text-align:center;font-size:14px;pointer-events:none;text-shadow:0 1px 3px #000}
+.hit{position:absolute;border-radius:50%;display:grid;place-items:center;font-weight:700;pointer-events:none;opacity:.78;width:var(--d);height:var(--d);right:var(--x);bottom:var(--y)}
+.hit.on{opacity:1;transform:scale(.94);filter:brightness(1.25)}
+#attack{--d:112px;--x:calc(var(--edge) + 48px);--y:var(--low);background:#c93a1c;font-size:20px}
+#jump{--d:92px;--x:var(--edge);--y:calc(var(--low) + 112px);background:#1f7f8c;font-size:18px}
+#special{--d:66px;--x:calc(var(--edge) + 98px);--y:calc(var(--low) + 124px);background:#ffc43de6;color:var(--ink);font-size:14px}
+#game{--edge:max(14px,env(safe-area-inset-right));--low:max(18px,env(safe-area-inset-bottom))}
+#game.large{--low:max(14px,env(safe-area-inset-bottom))}
+#game.large #attack{--d:134px;--x:calc(var(--edge) + 54px)}#game.large #jump{--d:110px;--y:calc(var(--low) + 132px)}#game.large #special{--d:76px;--x:calc(var(--edge) + 118px);--y:calc(var(--low) + 148px)}
+#pause{position:absolute;height:44px;min-height:0;padding:0 14px;font-size:15px;background:#4a140cd0;right:max(8px,env(safe-area-inset-right))}
+#game.waiting #jump,#game.waiting #special,#game.keys .hit,#game.keys #stick,#game.keys #hint2{display:none}
+#game.waiting #attack{background:#ffc43d;color:var(--ink);opacity:.95}
+@media(orientation:portrait){.zone{top:var(--under,45%)}#pause{top:10px}#game{--low:max(24%,env(safe-area-inset-bottom))}#game.large{--low:max(20%,env(safe-area-inset-bottom))}}
+@media(orientation:landscape){
+ #stick{left:max(104px,calc(env(safe-area-inset-left) + 78px));top:68%}#hint2{top:calc(68% + 68px);left:max(104px,calc(env(safe-area-inset-left) + 78px))}
+ #pause{top:max(8px,env(safe-area-inset-top))}
+ #setup{grid-template:auto / 1.05fr 1fr}#poster{position:sticky;top:0;height:100vh;height:100svh}#files{align-self:center}}
+#game.swap #left{left:auto;right:0}#game.swap #right{right:auto;left:0;--edge:max(14px,env(safe-area-inset-left))}
+#game.swap .hit{right:auto;left:var(--x)}#game.swap #pause{right:auto;left:max(8px,env(safe-area-inset-left))}
+#game.swap #stick,#game.swap #hint2{left:56%}
+@media(orientation:landscape){#game.swap #stick,#game.swap #hint2{left:calc(100% - max(104px,calc(env(safe-area-inset-right) + 78px)))}}
+#shown{position:absolute;z-index:3;left:50%;top:max(64px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:80%;padding:10px 16px;border-radius:8px;background:#4a140cea;font-size:15px;text-align:center;pointer-events:none}
+#wait{position:absolute;inset:0;background:#000;z-index:4;display:grid;place-content:center;text-align:center;padding:24px}
+
+#menu{position:fixed;inset:0;background:#6d2419f5;z-index:5;overflow:auto;display:grid;place-items:center;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+#menu>div,#settings{display:grid;gap:8px}#menu>div{width:min(760px,100%)}
+#menu .top{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+#menu h2{margin:0;font:400 32px/1.1 Knewave,Barlow,sans-serif}
+#menu .pick{margin:0}#settings{grid-template-columns:repeat(auto-fill,minmax(152px,1fr))}
+#menu button{padding:8px;min-height:46px;font-size:15px;line-height:1.2}
+#menu p{margin:0;font-size:14px}#note{min-height:1.5em;text-align:center}
+</style>
+</head>
+<body>
+<main id="setup">
+  <div id="poster">
+    <svg viewBox="0 0 400 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true">@@SVG@@</svg>
+    <h1>Final Fight</h1>
+  </div>
+  <section id="files">
+    <p id="hint">Pick your Final Fight arcade ROMs once: the .zip, World version. This page remembers them and opens on Start.</p>
+    <p id="problem" role="alert" hidden></p>
+    <div class="pick" role="group" aria-label="Graphics">@@LOOKS@@</div>
+    <p class="quiet lookNote"></p>
+    <div class="go"><button id="play" class="main">Choose your ROM file</button><button id="fresh" hidden>New game</button></div>
+    <input type="file" id="gameFile" multiple tabindex="-1" aria-hidden="true">
+    <p id="gameState" class="quiet" role="status"></p>
+    <details id="home"><summary>Play with the whole screen</summary><p>In Safari tap Share, then Add to Home Screen, and open it from there: no address bar, and it works offline. Turn the phone sideways for the biggest picture. Choose your file once more there, as the Home Screen keeps its own copy.</p></details>
+    <details><summary>Controls and files</summary>
+      <p>Put your left thumb down anywhere on the left half: that is the middle of the stick. On the right half, the nearer of Attack and Jump answers wherever you press. Hold Attack and the hits keep coming. Jump then Attack is a flying kick; a direction with Attack while you hold somebody is a throw.</p>
+      <p>Special is Attack and Jump at once: it clears the space around you and costs some health, so it only answers a press right on it.</p>
+      <p>Coins go in by themselves. The game saves where you are when you pause or leave, and under Pause you can keep a place to go back to.</p>
+      <p>Controllers work: stick or cross, X to attack, A to jump, B for the special, Start to pause. A second controller’s Start brings in player two. On a keyboard: arrows, Z to attack, X to jump, C for the special, Enter to start, Escape to pause.</p>
+      <p><button id="change">Change ROM file</button></p></details>
+    <details><summary>Open source software</summary><p>The arcade board is emulated with <a href="https://github.com/kstenerud/Musashi">Musashi</a>, <a href="https://github.com/superzazu/z80">z80</a> and <a href="https://github.com/aaronsgiles/ymfm">ymfm</a>, after what the <a href="https://www.mamedev.org">MAME</a> team found out about it: see the <a href="core/LICENSE.txt">licences</a>. No game is included, and yours stays on this device. Final Fight is a trademark of CAPCOM; this page is not connected with CAPCOM.</p></details>
+  </section>
+</main>
+
+<div id="least"></div>
+<div id="game" hidden>
+  <canvas id="screen" width="384" height="224" aria-label="The game"></canvas>
+  <div id="left" class="zone"><div id="stick"><div id="knob"></div></div><span id="hint2">Slide to walk</span></div>
+  <div id="right" class="zone"><div id="attack" class="hit">Attack</div><div id="jump" class="hit">Jump</div><div id="special" class="hit">Special</div><button id="pause">Pause</button></div>
+  <div id="shown" role="status" hidden></div>
+  <div id="wait" role="status">Warming up the board</div>
+</div>
+
+<div id="menu" hidden><div>
+  <div class="top"><h2>Paused</h2><button id="resume" class="main">Resume</button></div>
+  <div class="pick" role="group" aria-label="Graphics">@@LOOKS@@</div>
+  <p class="quiet lookNote"></p>
+  <div id="settings"></div>
+  <div class="pick" role="group" aria-label="Your place"><button id="save">Save this place</button><button id="back">Back to the save</button><button id="again">New game</button></div>
+  <p id="note" role="status"></p>
+</div></div>
+
+<script src="screen.js"></script>
+<script src="files.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

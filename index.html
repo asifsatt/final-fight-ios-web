@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Final Fight player</title>
+<meta name="claude:search" content="A touch-screen player for the 1989 arcade street brawler Final Fight, for Safari on iPhone and iPad. A person picks their own arcade ROM file, chooses Classic, HD or Enhanced graphics, and plays full screen with a floating thumb stick, Attack, Jump and Special buttons, a controller or a keyboard. The game saves itself. City alley poster at dusk with oil drums and a roast chicken. Also known as: CPS-1 beat 'em up, arcade launcher. No game is included.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1d6673">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Final Fight"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@500;700&family=Knewave&display=swap">
+<style>
+:root{--brick:#6d2419;--deep:#4a140c;--teal:#1d6673;--sun:#ffc43d;--ink:#2a0d08}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--brick);overscroll-behavior:none}
+body{color-scheme:dark;color:#fff;font:500 17px/1.45 Barlow,system-ui,sans-serif}
+[hidden]{display:none!important}
+button{font:inherit;font-weight:700;color:#fff;border:0;border-radius:8px;min-height:48px;padding:11px 18px;cursor:pointer;touch-action:manipulation;background:var(--deep)}
+button:focus-visible,summary:focus-visible{outline:3px solid #fff;outline-offset:3px}
+button:disabled{opacity:.55;cursor:default}
+.main{background:var(--sun);color:var(--ink)}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+a{color:#ffdf94}
+
+#setup{min-height:100%;display:grid;grid-template-rows:minmax(230px,42vh) auto}
+#poster{position:relative;overflow:hidden;background:var(--teal)}
+#poster svg{position:absolute;inset:0;width:100%;height:100%}
+#poster h1{position:absolute;left:max(18px,env(safe-area-inset-left));top:max(30px,calc(env(safe-area-inset-top) + 14px));margin:0;transform:rotate(-4deg);transform-origin:0 50%;font:400 clamp(46px,13vw,78px)/.95 Knewave,Barlow,sans-serif;color:#fff;text-shadow:0 3px 0 #c93a1c,0 6px 0 var(--ink)}
+#files{padding:20px max(20px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));max-width:640px;width:100%}
+#files p{margin:0 0 12px}
+#play{font-size:20px;min-height:58px;flex:2}#fresh{flex:1;font-size:17px;white-space:nowrap}
+.go{display:flex;gap:8px}
+#problem{background:#ffe1d6;color:#6b1208;border-radius:6px;padding:12px 14px;overflow-wrap:anywhere}
+#gameState{text-align:center;min-height:1.5em;margin-top:8px!important}
+.pick{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 8px}
+.pick button{padding:8px 4px}
+.pick [aria-pressed=true]{background:#fff;color:var(--ink)}
+.quiet{font-size:15px;color:#f6d3c6}
+.lookNote{min-height:2.9em}
+details{border-top:1px solid #a1503f;font-size:15px}summary{padding:12px 0;cursor:pointer;font-weight:700}
+
+#least{position:absolute;top:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none}
+#game{position:fixed;inset:0 auto auto 0;width:100%;height:100%;background:#000;color:#fff;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#screen{position:absolute;display:block}
+.zone{position:absolute;top:0;bottom:0;width:50%;touch-action:none}#left{left:0}#right{right:0}
+#stick{position:absolute;width:128px;height:128px;margin:-64px 0 0 -64px;left:44%;top:50%;border-radius:50%;border:3px solid #ffffff8c;background:#ffffff14;opacity:.55;pointer-events:none}
+#stick.on{opacity:.9}#knob{position:absolute;inset:30px;border-radius:50%;background:#ffffffb3}
+#hint2{position:absolute;left:44%;width:160px;margin-left:-80px;top:calc(50% + 72px);text-align:center;font-size:14px;pointer-events:none;text-shadow:0 1px 3px #000}
+.hit{position:absolute;border-radius:50%;display:grid;place-items:center;font-weight:700;pointer-events:none;opacity:.78;width:var(--d);height:var(--d);right:var(--x);bottom:var(--y)}
+.hit.on{opacity:1;transform:scale(.94);filter:brightness(1.25)}
+#attack{--d:112px;--x:calc(var(--edge) + 48px);--y:var(--low);background:#c93a1c;font-size:20px}
+#jump{--d:92px;--x:var(--edge);--y:calc(var(--low) + 112px);background:#1f7f8c;font-size:18px}
+#special{--d:66px;--x:calc(var(--edge) + 98px);--y:calc(var(--low) + 124px);background:#ffc43de6;color:var(--ink);font-size:14px}
+#game{--edge:max(14px,env(safe-area-inset-right));--low:max(18px,env(safe-area-inset-bottom))}
+#game.large{--low:max(14px,env(safe-area-inset-bottom))}
+#game.large #attack{--d:134px;--x:calc(var(--edge) + 54px)}#game.large #jump{--d:110px;--y:calc(var(--low) + 132px)}#game.large #special{--d:76px;--x:calc(var(--edge) + 118px);--y:calc(var(--low) + 148px)}
+#pause{position:absolute;height:44px;min-height:0;padding:0 14px;font-size:15px;background:#4a140cd0;right:max(8px,env(safe-area-inset-right))}
+#game.waiting #jump,#game.waiting #special,#game.keys .hit,#game.keys #stick,#game.keys #hint2{display:none}
+#game.waiting #attack{background:#ffc43d;color:var(--ink);opacity:.95}
+@media(orientation:portrait){.zone{top:var(--under,45%)}#pause{top:10px}#game{--low:max(24%,env(safe-area-inset-bottom))}#game.large{--low:max(20%,env(safe-area-inset-bottom))}}
+@media(orientation:landscape){
+ #stick{left:max(104px,calc(env(safe-area-inset-left) + 78px));top:68%}#hint2{top:calc(68% + 68px);left:max(104px,calc(env(safe-area-inset-left) + 78px))}
+ #pause{top:max(8px,env(safe-area-inset-top))}
+ #setup{grid-template:auto / 1.05fr 1fr}#poster{position:sticky;top:0;height:100vh;height:100svh}#files{align-self:center}}
+#game.swap #left{left:auto;right:0}#game.swap #right{right:auto;left:0;--edge:max(14px,env(safe-area-inset-left))}
+#game.swap .hit{right:auto;left:var(--x)}#game.swap #pause{right:auto;left:max(8px,env(safe-area-inset-left))}
+#game.swap #stick,#game.swap #hint2{left:56%}
+@media(orientation:landscape){#game.swap #stick,#game.swap #hint2{left:calc(100% - max(104px,calc(env(safe-area-inset-right) + 78px)))}}
+#shown{position:absolute;z-index:3;left:50%;top:max(64px,env(safe-area-inset-top));transform:translateX(-50%);width:max-content;max-width:80%;padding:10px 16px;border-radius:8px;background:#4a140cea;font-size:15px;text-align:center;pointer-events:none}
+#wait{position:absolute;inset:0;background:#000;z-index:4;display:grid;place-content:center;text-align:center;padding:24px}
+
+#menu{position:fixed;inset:0;background:#6d2419f5;z-index:5;overflow:auto;display:grid;place-items:center;padding:max(14px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+#menu>div,#settings{display:grid;gap:8px}#menu>div{width:min(760px,100%)}
+#menu .top{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center}
+#menu h2{margin:0;font:400 32px/1.1 Knewave,Barlow,sans-serif}
+#menu .pick{margin:0}#settings{grid-template-columns:repeat(auto-fill,minmax(152px,1fr))}
+#menu button{padding:8px;min-height:46px;font-size:15px;line-height:1.2}
+#menu p{margin:0;font-size:14px}#note{min-height:1.5em;text-align:center}
+</style>
+</head>
+<body>
+<main id="setup">
+  <div id="poster">
+    <svg viewBox="0 0 400 320" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sky" x2="0" y2="1"><stop stop-color="#1d6673"/><stop offset=".55" stop-color="#e58a4e"/><stop offset="1" stop-color="#ffc46b"/></linearGradient><linearGradient id="wall" x2="1" y2="0"><stop stop-color="#7c2b1d"/><stop offset="1" stop-color="#a34530"/></linearGradient><linearGradient id="road" x2="0" y2="1"><stop stop-color="#a39386"/><stop offset="1" stop-color="#75655f"/></linearGradient><linearGradient id="rust" x2="1" y2="0"><stop stop-color="#7a2a12"/><stop offset=".3" stop-color="#f09a55"/><stop offset=".55" stop-color="#c9592a"/><stop offset="1" stop-color="#641f0e"/></linearGradient><linearGradient id="steel" x2="1" y2="0"><stop stop-color="#1f4c55"/><stop offset=".3" stop-color="#a9dad8"/><stop offset=".55" stop-color="#4f949b"/><stop offset="1" stop-color="#153a43"/></linearGradient><linearGradient id="roast" x2="0" y2="1"><stop stop-color="#f0a03c"/><stop offset="1" stop-color="#a8480f"/></linearGradient><linearGradient id="pipe" x2="0" y2="1"><stop stop-color="#d4e6e8"/><stop offset="1" stop-color="#58787f"/></linearGradient></defs>
+<path fill="url(#sky)" d="M0 0h400v220H0z"/><circle cx="292" cy="86" r="30" fill="#ffe2a0"/><circle cx="292" cy="86" r="44" fill="#ffd27a" opacity=".22"/>
+<path fill="#3c8f96" d="M150 232V96h26v136z"/>
+<path fill="#3c8f96" d="M182 232V70h30v162z"/>
+<path fill="#3c8f96" d="M216 232V110h22v122z"/>
+<path fill="#3c8f96" d="M242 232V60h26v172z"/>
+<path fill="#3c8f96" d="M330 232V92h30v140z"/>
+<path fill="#3c8f96" d="M366 232V64h34v168z"/>
+<path fill="#3c8f96" d="M190 70l7-26 7 26zM250 60l5-20 5 20z"/>
+<path fill="#17525e" d="M140 232V138h34v94z"/>
+<path fill="#ffd27a" d="M144 146h3v4h-3zM151 146h3v4h-3zM158 146h3v4h-3zM165 146h3v4h-3zM144 155h3v4h-3zM151 155h3v4h-3zM151 164h3v4h-3zM165 164h3v4h-3zM144 173h3v4h-3zM151 173h3v4h-3zM158 173h3v4h-3zM165 182h3v4h-3zM144 191h3v4h-3zM151 200h3v4h-3zM151 209h3v4h-3zM165 209h3v4h-3z"/>
+<path fill="#17525e" d="M178 232V120h28v112z"/>
+<path fill="#ffd27a" d="M182 137h3v4h-3zM182 155h3v4h-3zM182 164h3v4h-3zM189 164h3v4h-3zM182 173h3v4h-3zM189 173h3v4h-3zM182 182h3v4h-3zM182 191h3v4h-3zM196 191h3v4h-3zM182 200h3v4h-3zM189 200h3v4h-3zM182 209h3v4h-3zM189 209h3v4h-3z"/>
+<path fill="#17525e" d="M210 232V144h40v88z"/>
+<path fill="#ffd27a" d="M214 152h3v4h-3zM235 152h3v4h-3zM242 152h3v4h-3zM214 161h3v4h-3zM235 161h3v4h-3zM242 161h3v4h-3zM214 170h3v4h-3zM228 170h3v4h-3zM235 179h3v4h-3zM242 179h3v4h-3zM228 188h3v4h-3zM221 197h3v4h-3zM228 197h3v4h-3zM242 197h3v4h-3zM214 206h3v4h-3zM228 206h3v4h-3zM235 206h3v4h-3zM242 206h3v4h-3z"/>
+<path fill="#17525e" d="M254 232V116h32v116z"/>
+<path fill="#ffd27a" d="M258 124h3v4h-3zM272 124h3v4h-3zM279 124h3v4h-3zM258 133h3v4h-3zM279 133h3v4h-3zM258 142h3v4h-3zM265 142h3v4h-3zM272 142h3v4h-3zM258 151h3v4h-3zM265 151h3v4h-3zM279 151h3v4h-3zM265 160h3v4h-3zM258 169h3v4h-3zM279 169h3v4h-3zM258 178h3v4h-3zM265 178h3v4h-3zM279 178h3v4h-3zM279 187h3v4h-3zM258 196h3v4h-3zM265 196h3v4h-3zM272 196h3v4h-3zM279 196h3v4h-3zM265 205h3v4h-3zM272 205h3v4h-3z"/>
+<path fill="#17525e" d="M290 232V140h36v92z"/>
+<path fill="#ffd27a" d="M308 148h3v4h-3zM294 166h3v4h-3zM301 166h3v4h-3zM301 175h3v4h-3zM301 193h3v4h-3zM294 202h3v4h-3zM294 211h3v4h-3zM308 211h3v4h-3z"/>
+<path fill="#17525e" d="M330 232V126h28v106z"/>
+<path fill="#ffd27a" d="M341 134h3v4h-3zM348 134h3v4h-3zM341 152h3v4h-3zM348 152h3v4h-3zM341 161h3v4h-3zM334 170h3v4h-3zM334 188h3v4h-3zM348 188h3v4h-3zM341 206h3v4h-3zM348 206h3v4h-3z"/>
+<path fill="#17525e" d="M362 232V112h38v120z"/>
+<path fill="#ffd27a" d="M394 120h3v4h-3zM366 129h3v4h-3zM387 129h3v4h-3zM373 138h3v4h-3zM387 138h3v4h-3zM366 147h3v4h-3zM373 147h3v4h-3zM394 147h3v4h-3zM366 156h3v4h-3zM380 165h3v4h-3zM394 165h3v4h-3zM366 174h3v4h-3zM394 174h3v4h-3zM373 183h3v4h-3zM380 183h3v4h-3zM394 183h3v4h-3zM387 192h3v4h-3zM394 192h3v4h-3zM394 201h3v4h-3zM366 210h3v4h-3zM380 210h3v4h-3z"/>
+<g stroke="#0c333c" fill="none"><path stroke-width="1.1" opacity=".75" d="M120 150l52 78M172 150l-52 78M133 150l52 78M185 150l-52 78M146 150l52 78M198 150l-52 78M159 150l52 78M211 150l-52 78M172 150l52 78M224 150l-52 78M185 150l52 78M237 150l-52 78M198 150l52 78M250 150l-52 78M211 150l52 78M263 150l-52 78M224 150l52 78M276 150l-52 78M237 150l52 78M289 150l-52 78M250 150l52 78M302 150l-52 78M263 150l52 78M315 150l-52 78M276 150l52 78M328 150l-52 78M289 150l52 78M341 150l-52 78M302 150l52 78M354 150l-52 78M315 150l52 78M367 150l-52 78M328 150l52 78M380 150l-52 78M341 150l52 78M393 150l-52 78M354 150l52 78M406 150l-52 78M367 150l52 78M419 150l-52 78M380 150l52 78M432 150l-52 78M393 150l52 78M445 150l-52 78M406 150l52 78M458 150l-52 78M419 150l52 78M471 150l-52 78"/><path stroke-width="4" d="M140 150h260M178 146v86M262 146v86M346 146v86"/></g>
+<path fill="url(#wall)" d="M0 0h148v236H0z"/>
+<path fill="#b9583f" opacity=".55" d="M2 28h24v9h-24zM114 28h24v9h-24zM142 28h6v9h-6zM2 41h10v9h-10zM44 41h24v9h-24zM58 54h24v9h-24zM142 54h6v9h-6zM72 67h24v9h-24zM100 67h24v9h-24zM114 80h24v9h-24zM128 93h20v9h-20zM2 132h24v9h-24zM100 145h24v9h-24zM128 145h20v9h-20zM2 171h10v9h-10zM16 171h24v9h-24zM30 184h24v9h-24zM58 184h24v9h-24zM86 184h24v9h-24zM16 197h24v9h-24zM44 197h24v9h-24zM128 197h20v9h-20zM2 223h10v9h-10zM16 223h24v9h-24zM44 223h24v9h-24zM100 223h24v9h-24zM128 223h20v9h-20z"/><path stroke="#4d160f" stroke-width="2" fill="none" d="M0 0h148M28 0v13M56 0v13M84 0v13M112 0v13M140 0v13M0 13h148M14 13v13M42 13v13M70 13v13M98 13v13M126 13v13M0 26h148M28 26v13M56 26v13M84 26v13M112 26v13M140 26v13M0 39h148M14 39v13M42 39v13M70 39v13M98 39v13M126 39v13M0 52h148M28 52v13M56 52v13M84 52v13M112 52v13M140 52v13M0 65h148M14 65v13M42 65v13M70 65v13M98 65v13M126 65v13M0 78h148M28 78v13M56 78v13M84 78v13M112 78v13M140 78v13M0 91h148M14 91v13M42 91v13M70 91v13M98 91v13M126 91v13M0 104h148M28 104v13M56 104v13M84 104v13M112 104v13M140 104v13M0 117h148M14 117v13M42 117v13M70 117v13M98 117v13M126 117v13M0 130h148M28 130v13M56 130v13M84 130v13M112 130v13M140 130v13M0 143h148M14 143v13M42 143v13M70 143v13M98 143v13M126 143v13M0 156h148M28 156v13M56 156v13M84 156v13M112 156v13M140 156v13M0 169h148M14 169v13M42 169v13M70 169v13M98 169v13M126 169v13M0 182h148M28 182v13M56 182v13M84 182v13M112 182v13M140 182v13M0 195h148M14 195v13M42 195v13M70 195v13M98 195v13M126 195v13M0 208h148M28 208v13M56 208v13M84 208v13M112 208v13M140 208v13M0 221h148M14 221v13M42 221v13M70 221v13M98 221v13M126 221v13M0 234h148M28 234v13M56 234v13M84 234v13M112 234v13M140 234v13"/><path fill="#4d160f" d="M142 0h6v236h-6z"/>
+<path fill="#33100b" d="M34 92h74v84H34z"/><path fill="#16363d" d="M40 98h62v72H40z"/><path fill="#4fa6ab" d="M40 98h24l-8 20 10 14-26 8zM102 98v30l-16-8 4-22zM40 170v-16l18 6 6 10zM102 170h-22l8-18 14-6z"/><path stroke="#c98a5c" stroke-width="4" fill="none" d="M71 98v72M40 134h62"/><path fill="#d79b6e" d="M28 174h86v8H28z"/>
+<path fill="url(#road)" d="M0 232h400v88H0z"/><path fill="#c9b9a6" d="M0 230h400v6H0z"/><path stroke="#5f5350" stroke-width="1.6" fill="none" d="M0 262h400M0 296h400M70 236l-34 60M160 236l-14 60M250 236l12 60M340 236l34 60"/>
+<ellipse cx="206" cy="284" rx="170" ry="26" fill="#ffd27a" opacity=".22"/>
+<g transform="translate(312 272) scale(0.98)"><ellipse cx="14" cy="2" rx="56" ry="9" fill="#2b1512" opacity=".5"/><path fill="url(#rust)" d="M-38-96v92q0 12 38 12t38-12v-92z"/><ellipse cy="-96" rx="38" ry="11" fill="#e2874a"/><ellipse cy="-96" rx="31" ry="8" fill="#3a130d"/><path fill="none" stroke="#3a130d" stroke-width="3" opacity=".7" d="M-38-64q0 11 38 11t38-11M-38-34q0 11 38 11t38-11"/><path fill="none" stroke="#fff" stroke-width="1.6" opacity=".35" d="M-38-67q0 11 38 11t38-11M-38-37q0 11 38 11t38-11"/></g>
+<g transform="translate(366 290) scale(1.06)"><ellipse cx="14" cy="2" rx="56" ry="9" fill="#2b1512" opacity=".5"/><path fill="url(#steel)" d="M-38-96v92q0 12 38 12t38-12v-92z"/><ellipse cy="-96" rx="38" ry="11" fill="#8cc3c4"/><ellipse cy="-96" rx="31" ry="8" fill="#3a130d"/><path fill="none" stroke="#3a130d" stroke-width="3" opacity=".7" d="M-38-64q0 11 38 11t38-11M-38-34q0 11 38 11t38-11"/><path fill="none" stroke="#fff" stroke-width="1.6" opacity=".35" d="M-38-67q0 11 38 11t38-11M-38-37q0 11 38 11t38-11"/></g>
+<g transform="translate(206 290)"><ellipse cx="6" cy="6" rx="86" ry="12" fill="#2b1512" opacity=".5"/><path fill="url(#rust)" d="M-70-6l8-44 10 12 8-18 9 20 11-12 2 42q-20 12-48 0z"/><path fill="#8a3418" d="M-70-6q24 12 48 0v6q-24 12-48 0z"/><path fill="none" stroke="#3a130d" stroke-width="2.4" d="M-66-28q20 9 42 0"/><path fill="url(#rust)" d="M36-2l4-28 9 8 8-16 8 20 10-8 1 24q-20 10-40 0z"/><path fill="#8a3418" d="M36-2q20 10 40 0v5q-20 10-40 0z"/><ellipse cx="4" cy="2" rx="46" ry="11" fill="#9fb9bd"/><ellipse cx="4" cy="-1" rx="46" ry="11" fill="#fff"/><ellipse cx="4" cy="-2" rx="35" ry="7.5" fill="#d9e6e6"/><path fill="url(#roast)" d="M-26-8q-2-27 24-31 27-3 34 18 3 13-10 16-32 5-48-3z"/><path fill="#ffcf73" opacity=".85" d="M-17-22q5-12 20-13 9 0 11 3-17 0-25 13z"/><path fill="#7c2f0c" opacity=".55" d="M-25-8q24 7 47 2 11-2 10-12 5 13-10 17-28 5-47-3z"/><path fill="url(#roast)" d="M18-16q12-15 24-9 7 6-3 14-12 7-23 4z"/><path fill="#fff" d="M41-21l12-8q1-6 6-4 4 2 1 6 5 0 4 5-3 4-8 1l-11 7z"/><path fill="none" stroke="#7c2f0c" stroke-width="2" d="M17-12q-2-9 8-14"/><path fill="#3aa04a" d="M-36-3q-9-7-3-12 5 1 6 6 3-5 9-3-1 7-7 10zM30 1q4-6 11-4 1 5-5 7z"/></g>
+<g transform="translate(64 292) rotate(-14)"><ellipse cx="6" cy="12" rx="64" ry="4" fill="#2b1512" opacity=".5"/><path fill="url(#pipe)" d="M-56-5H54v11H-56z"/><path fill="#4a6b72" d="M46-8h16v17H46zM-62-8h12v17h-12z"/><path fill="#fff" opacity=".6" d="M-48-2.6h92v1.8h-92z"/></g></svg>
+    <h1>Final Fight</h1>
+  </div>
+  <section id="files">
+    <p id="hint">Pick your Final Fight arcade ROMs once: the .zip, World version. This page remembers them and opens on Start.</p>
+    <p id="problem" role="alert" hidden></p>
+    <div class="pick" role="group" aria-label="Graphics"><button data-look="classic">Classic</button><button data-look="hd">HD</button><button data-look="enhanced">Enhanced</button></div>
+    <p class="quiet lookNote"></p>
+    <div class="go"><button id="play" class="main">Choose your ROM file</button><button id="fresh" hidden>New game</button></div>
+    <input type="file" id="gameFile" multiple tabindex="-1" aria-hidden="true">
+    <p id="gameState" class="quiet" role="status"></p>
+    <details id="home"><summary>Play with the whole screen</summary><p>In Safari tap Share, then Add to Home Screen, and open it from there: no address bar, and it works offline. Turn the phone sideways for the biggest picture. Choose your file once more there, as the Home Screen keeps its own copy.</p></details>
+    <details><summary>Controls and files</summary>
+      <p>Put your left thumb down anywhere on the left half: that is the middle of the stick. On the right half, the nearer of Attack and Jump answers wherever you press. Hold Attack and the hits keep coming. Jump then Attack is a flying kick; a direction with Attack while you hold somebody is a throw.</p>
+      <p>Special is Attack and Jump at once: it clears the space around you and costs some health, so it only answers a press right on it.</p>
+      <p>Coins go in by themselves. The game saves where you are when you pause or leave, and under Pause you can keep a place to go back to.</p>
+      <p>Controllers work: stick or cross, X to attack, A to jump, B for the special, Start to pause. A second controller’s Start brings in player two. On a keyboard: arrows, Z to attack, X to jump, C for the special, Enter to start, Escape to pause.</p>
+      <p><button id="change">Change ROM file</button></p></details>
+    <details><summary>Open source software</summary><p>The arcade board is emulated with <a href="https://github.com/kstenerud/Musashi">Musashi</a>, <a href="https://github.com/superzazu/z80">z80</a> and <a href="https://github.com/aaronsgiles/ymfm">ymfm</a>, after what the <a href="https://www.mamedev.org">MAME</a> team found out about it: see the <a href="core/LICENSE.txt">licences</a>. No game is included, and yours stays on this device. Final Fight is a trademark of CAPCOM; this page is not connected with CAPCOM.</p></details>
+  </section>
+</main>
+
+<div id="least"></div>
+<div id="game" hidden>
+  <canvas id="screen" width="384" height="224" aria-label="The game"></canvas>
+  <div id="left" class="zone"><div id="stick"><div id="knob"></div></div><span id="hint2">Slide to walk</span></div>
+  <div id="right" class="zone"><div id="attack" class="hit">Attack</div><div id="jump" class="hit">Jump</div><div id="special" class="hit">Special</div><button id="pause">Pause</button></div>
+  <div id="shown" role="status" hidden></div>
+  <div id="wait" role="status">Warming up the board</div>
+</div>
+
+<div id="menu" hidden><div>
+  <div class="top"><h2>Paused</h2><button id="resume" class="main">Resume</button></div>
+  <div class="pick" role="group" aria-label="Graphics"><button data-look="classic">Classic</button><button data-look="hd">HD</button><button data-look="enhanced">Enhanced</button></div>
+  <p class="quiet lookNote"></p>
+  <div id="settings"></div>
+  <div class="pick" role="group" aria-label="Your place"><button id="save">Save this place</button><button id="back">Back to the save</button><button id="again">New game</button></div>
+  <p id="note" role="status"></p>
+</div></div>
+
+<script src="screen.js"></script>
+<script src="files.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
